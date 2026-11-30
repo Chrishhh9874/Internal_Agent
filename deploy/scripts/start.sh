@@ -9,6 +9,6 @@ docker rm -f internal-agent || true                  # no old container on the f
 docker run -d \
   --name internal-agent \
   --restart unless-stopped \
-  -p 80:8000 \
+  -p 80:9000 \
   "$IMAGE"
 # Host port 80 is already open in the security group; uvicorn listens on 8000 inside.
