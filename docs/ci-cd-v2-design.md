@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Scope and approaches agreed with Chris on 2026-11-30. Not implemented. Not reviewed by the mentor. |
+| Status | Scope and approaches agreed with Chris on 2026-11-30. Implementation in progress: §3 and §5 done, §6 in review, §4 next ([plan](superpowers/plans/2026-11-30-ci-cd-v2.md)). Not reviewed by the mentor. |
 | Last updated | 2026-11-30 |
 | Builds on | [CI/CD v1 Design](ci-cd-design.md) and [AWS One-time Setup (v1)](aws-setup.md) |
 
@@ -60,9 +60,9 @@ GitHub → Settings → Branches → Add branch protection rule, pattern `main`:
 
 Checklist:
 
-- [ ] Create the rule.
-- [ ] `gh api repos/<owner>/<repo>/branches/main/protection` returns the rule instead of 404.
-- [ ] A throwaway pull request that breaks `tests/test_health.py` shows the merge as blocked. Close it without merging.
+- [x] Create the rule. Done 2026-11-30. On the first save, **Require approvals** was still checked with 1, which is the default once **Require a pull request before merging** is checked. The API showed `required_approving_review_count: 1`; unchecking it set 0.
+- [x] `gh api repos/<owner>/<repo>/branches/main/protection` returns the rule instead of 404. Done 2026-11-30: checks `test` and `build` (GitHub Actions), not strict, 0 approvals, admins enforced, no linear history, force pushes or deletions.
+- [x] A throwaway pull request that breaks `tests/test_health.py` shows the merge as blocked. Close it without merging. Done 2026-11-30 with pull request #5: `test` FAILURE, `build` SKIPPED, merge state BLOCKED. Closed, and the branch deleted.
 
 ## 4. Automatic rollback
 
@@ -115,9 +115,9 @@ Trade-offs:
 
 Checklist:
 
-- [ ] Edit the rules.
-- [ ] From the Mac, `curl -fsS http://<ec2-public-ip>/api/health` returns `{"status":"ok"}`.
-- [ ] From another network, such as a phone on cellular data, the same URL times out.
+- [x] Edit the rules. Done 2026-11-30: 80 and 443 set to My IP; 22 already matched the current IP.
+- [x] From the Mac, `curl -fsS http://<ec2-public-ip>/api/health` returns `{"status":"ok"}`. Done 2026-11-30. 443 from the Mac fails at once with `Couldn't connect to server`: the rule lets the connection through, and nothing listens. 22 also connects.
+- [x] From another network, such as a phone on cellular data, the same URL times out. Done 2026-11-30.
 - [ ] The next deployment's ValidateService still passes.
 
 ## 6. Concurrency on `main`
