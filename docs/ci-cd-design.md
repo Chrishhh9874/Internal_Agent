@@ -151,7 +151,7 @@ bundle.zip
 ### Rollback (not in v1)
 
 - Each bundle version pins one SHA, S3 versioning keeps the old bundles, and ECR keeps the old images. Redeploying an earlier revision pulls the old image, with no rebuild and no re-run of the tests. This only works while the old images are still in ECR, so no lifecycle policy may delete them.
-- A deployment group can roll back automatically when a deployment fails, for example when `validate.sh` fails. This is not enabled in v1; v2 plans to turn it on ([v2 §4](ci-cd-v2-design.md#4-automatic-rollback)). A bug that passes the health check counts as a successful deployment, so a person has to notice it and roll back.
+- A deployment group can roll back automatically when a deployment fails, for example when `validate.sh` fails. This is not enabled in v1. v2 turned it on and tested it on 2026-11-30 ([v2 §4](ci-cd-v2-design.md#4-automatic-rollback)). A bug that passes the health check counts as a successful deployment, so a person has to notice it and roll back.
 - Rollback only fixes a bad application version. If the pipeline itself is broken (a wrong workflow, a missing IAM permission), the new version never reaches EC2, so there is nothing to roll back. The only way is to fix the pipeline and go forward.
 
 ## 4. Repo layout
@@ -281,7 +281,7 @@ Set under Settings → Secrets and variables → Actions → Variables:
 ### CodeDeploy configuration (AWS side)
 
 - **Application**: the thing being deployed. The compute platform is EC2/On-premises.
-- **Deployment group**: finds the target instance by its EC2 tag and uses the CodeDeploy service role. It has no load balancer and automatic rollback stays off.
+- **Deployment group**: finds the target instance by its EC2 tag and uses the CodeDeploy service role. It has no load balancer. Automatic rollback was off in v1; since 2026-11-30 (v2), a failed deployment rolls back automatically.
 - **Deployment config**: AllAtOnce, the example in the notes. With one instance, the choice makes no difference. With several, OneAtATime would stop the rollout before every instance is broken.
 
 ### appspec.yml (illustrative)
@@ -372,6 +372,7 @@ ApplicationStop is not used because it runs the script from the previous success
 - If a hook fails, the hooks after it do not run. If `pull.sh` fails, `start.sh` never runs and the old container keeps serving.
 - A deployment succeeds only when every hook succeeds. CodeDeploy does not understand Docker; it only runs the scripts and reads their exit codes.
 - The scripts run on EC2, executed by the agent. The agent reports each hook's result back to CodeDeploy.
+- Since v2, a failed deployment starts a rollback deployment of the last successful revision. If `start.sh` or `validate.sh` fails, the site is down for about a minute, until the rollback's `validate.sh` passes ([v2 §4](ci-cd-v2-design.md#4-automatic-rollback)).
 
 ### After the deployment
 
@@ -409,7 +410,7 @@ Nothing else in the pipeline exists yet.
 | CodeDeploy service role | `internal-agent-codedeploy` | Managed policy `AWSCodeDeployRole` | Created 2026-11-27 |
 | CodePipeline service role | `AWSCodePipelineServiceRole-us-east-2-internal-agent-pipeline` | Made by the pipeline wizard | Created 2026-11-27 |
 | CodeDeploy application | `internal-agent` | Compute platform EC2/On-premises | Created 2026-11-27 |
-| CodeDeploy deployment group | `internal-agent-api` | Target: EC2 tag `DeployGroup=internal-agent-api`. AllAtOnce, no load balancer, automatic rollback off. | Created 2026-11-27 |
+| CodeDeploy deployment group | `internal-agent-api` | Target: EC2 tag `DeployGroup=internal-agent-api`. AllAtOnce, no load balancer. Automatic rollback on deployment failure since 2026-11-30 (v2). | Created 2026-11-27 |
 | EC2 tag for the deployment group | `DeployGroup` = `internal-agent-api` | Added to the existing instance | Added 2026-11-27 |
 | CodePipeline | `internal-agent-pipeline` | Source: S3 (bundle bucket, key `bundle.zip`). Build and Approval skipped. Deploy: CodeDeploy application and deployment group, with stage rollback and retry off. Execution mode Superseded. | Created 2026-11-27 |
 | GitHub repository variables | `AWS_ROLE_ARN`, `AWS_REGION`, `ECR_REPOSITORY`, `BUNDLE_BUCKET` | [§5](#repository-variables) | Set 2026-11-27, with no repository secrets |
@@ -619,6 +620,8 @@ Follow the pipeline downstream:
 5. On EC2, read `/opt/codedeploy-agent/deployment-root/deployment-logs/codedeploy-agent-deployments.log` and `docker logs internal-agent`.
 
 A common case: the instance role cannot pull from ECR. `pull.sh` fails, `start.sh` never runs, the old container keeps running, and the tag stays old.
+
+Since v2, there is another case: the deployment failed and CodeDeploy rolled back. The deployment list then shows a Failed deployment, followed by a deployment whose initiating event is "CodeDeploy rollback". EC2 runs the previous SHA, while `main` still holds the broken commit. Fix forward or revert through a pull request.
 
 ### Workflow failures
 

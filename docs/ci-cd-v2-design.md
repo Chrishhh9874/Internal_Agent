@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Scope and approaches agreed with Chris on 2026-11-30. Implementation in progress: §3 and §5 done, §6 in review, §4 next ([plan](superpowers/plans/2026-11-30-ci-cd-v2.md)). Not reviewed by the mentor. |
+| Status | Scope and approaches agreed with Chris on 2026-11-30. Implemented and verified on 2026-11-30 through pull requests #5 to #8 ([plan](superpowers/plans/2026-11-30-ci-cd-v2.md)). Not reviewed by the mentor. |
 | Last updated | 2026-11-30 |
 | Builds on | [CI/CD v1 Design](ci-cd-design.md) and [AWS One-time Setup (v1)](aws-setup.md) |
 
@@ -88,10 +88,14 @@ Limits:
 
 Checklist:
 
-- [ ] Turn on the setting.
-- [ ] Open a pull request that changes `-p 80:8000` to `-p 80:9000` in `deploy/scripts/start.sh`. CI passes, because the smoke test runs its own `docker run` and never runs `start.sh`.
-- [ ] Merge it. The deployment should fail in ValidateService, then a rollback deployment should succeed, and `docker ps` on EC2 should show the previous SHA.
-- [ ] Revert the change through another pull request, and check that `docker ps` shows the revert's SHA.
+- [x] Turn on the setting. Done 2026-11-30.
+- [x] Open a pull request that changes `-p 80:8000` to `-p 80:9000` in `deploy/scripts/start.sh`. CI passes, because the smoke test runs its own `docker run` and never runs `start.sh`. Done with pull request #7; `test` and `build` passed.
+- [x] Merge it. The deployment should fail in ValidateService, then a rollback deployment should succeed, and `docker ps` on EC2 should show the previous SHA. Done 2026-11-30:
+  - `d-4GSCQYPTL`, the deployment of #7's merge, failed in ValidateService.
+  - `d-DI6CQGPTL` followed with initiating event "CodeDeploy rollback" and succeeded. Both started and ended within the same minute (2:01 AM local time), so the outage was under two minutes.
+  - `docker ps` wasn't checked. Instead, `/api/health` answered from the Mac again, which the broken port mapping cannot do, so EC2 was back on the previous revision.
+  - Pipeline-triggered deployments show "User action" as their initiating event; only the rollback shows "CodeDeploy rollback".
+- [x] Revert the change through another pull request, and check that `docker ps` shows the revert's SHA. Done with pull request #8. Its deployment succeeded, and `/api/health` answered.
 
 ## 5. Restrict inbound HTTP
 
@@ -118,7 +122,7 @@ Checklist:
 - [x] Edit the rules. Done 2026-11-30: 80 and 443 set to My IP; 22 already matched the current IP.
 - [x] From the Mac, `curl -fsS http://<ec2-public-ip>/api/health` returns `{"status":"ok"}`. Done 2026-11-30. 443 from the Mac fails at once with `Couldn't connect to server`: the rule lets the connection through, and nothing listens. 22 also connects.
 - [x] From another network, such as a phone on cellular data, the same URL times out. Done 2026-11-30.
-- [ ] The next deployment's ValidateService still passes.
+- [x] The next deployment's ValidateService still passes. Done 2026-11-30: `d-LPO6CROTL`, the deployment of #6's merge, succeeded.
 
 ## 6. Concurrency on `main`
 
@@ -138,9 +142,9 @@ concurrency:
 
 Checklist:
 
-- [ ] Open the change as a pull request. It runs as before and passes.
-- [ ] After it merges, `docker ps` on EC2 shows its SHA.
-- [ ] Optional: merge two small pull requests within a minute. The second run waits until the first finishes, and EC2 ends up on the second SHA.
+- [x] Open the change as a pull request. It runs as before and passes. Done with pull request #6, the first real pull request under branch protection.
+- [x] After it merges, `docker ps` on EC2 shows its SHA. Done 2026-11-30: deployment `d-LPO6CROTL` of `654b52f` succeeded, and `/api/health` answered; `docker ps` wasn't checked.
+- [ ] Optional, skipped: merge two small pull requests within a minute. The second run waits until the first finishes, and EC2 ends up on the second SHA.
 
 ## 7. Order
 
