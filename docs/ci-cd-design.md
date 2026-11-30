@@ -249,6 +249,7 @@ One file, `.github/workflows/ci-cd.yml`, handles two events:
   - Each job runs on a fresh runner, and jobs share no files. That is why `build` checks out again.
   - Build and push must happen in the same job, because a separate job's runner would not have the image.
   - `docker build` runs before the AWS login so that pull requests can build without credentials.
+- **Concurrency** (added in v2): one run at a time per ref. Runs on `main` queue instead of overlapping, and a new commit on a pull request cancels that pull request's stale run ([v2 §6](ci-cd-v2-design.md#6-concurrency-on-main)).
 
 ### Guards against a pull request deploying
 
@@ -389,7 +390,7 @@ The files in the repo decide what happens on every merge. The resources below ar
   - IMDSv2 is required. Termination protection is on; stop protection was off when checked on 2026-11-27.
   - No Elastic IP, so the public IP changes after a stop and start.
   - The instance was stopped on 2026-11-26 and started again on 2026-11-27 for the host setup. Every start gives it a new public IP, because there is no Elastic IP.
-  - The security group (`launch-wizard-1`) allows HTTP and HTTPS from `0.0.0.0/0`. Since 2026-11-27, SSH is restricted to My IP.
+  - The security group (`launch-wizard-1`) restricts SSH to My IP since 2026-11-27, and HTTP and HTTPS since 2026-11-30 ([v2 §5](ci-cd-v2-design.md#5-restrict-inbound-http)). Before that, HTTP and HTTPS allowed `0.0.0.0/0`.
   - The instance role `internal-agent-ec2` was attached on 2026-11-27.
 - **ECR repository.** The notes said one existed, but on 2026-11-26 `aws ecr describe-repositories` found none in any region. `internal-agent-api` is created in us-east-2 instead.
 
@@ -718,6 +719,8 @@ The security group opens SSH, HTTP and HTTPS, while uvicorn listens on 8000 insi
 
 **Decided 2026-11-26: `-p 80:8000`.** No security group change is needed, the mentor can curl the public IP directly, and `validate.sh` curls `http://localhost/api/health`. Port 80 is open to the whole internet, which is fine for a hello-world app in the manual phase. Once the ALB exists, the instance should only accept traffic from it.
 
+**Changed 2026-11-30 (v2):** port 80 now accepts only My IP ([v2 §5](ci-cd-v2-design.md#5-restrict-inbound-http)), so the mentor can no longer curl the public IP directly. Add the mentor's IP as a temporary second source when they need to check.
+
 #### Q5. Which bucket the agent downloads from
 
 **Answered 2026-11-27.**
@@ -739,7 +742,7 @@ Note: the current Starlette prints a deprecation warning suggesting `httpx2` for
 
 #### Q8. Two merges close together
 
-Each merge starts its own workflow run, and whichever run uploads `bundle.zip` last wins. If an older commit's run finishes last, EC2 would end up running the older SHA. The notes don't cover this. One option is a GitHub Actions `concurrency` group on the deploy path. **Planned for v2 (2026-11-30):** a workflow-level `concurrency` group that queues runs on `main` ([v2 §6](ci-cd-v2-design.md#6-concurrency-on-main)).
+Each merge starts its own workflow run, and whichever run uploads `bundle.zip` last wins. If an older commit's run finishes last, EC2 would end up running the older SHA. The notes don't cover this. One option is a GitHub Actions `concurrency` group on the deploy path. **Done in v2 (2026-11-30):** a workflow-level `concurrency` group queues runs on `main` ([v2 §6](ci-cd-v2-design.md#6-concurrency-on-main)).
 
 #### Q9. Repo layout: `deploy/scripts/` vs root `scripts/`
 

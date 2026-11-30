@@ -163,7 +163,9 @@ Done 2026-11-27. This account's console has no **Web identity** option (only AWS
 - [ ] EC2 → the instance → Tags → add `DeployGroup` = `internal-agent-api`.
 - [x] Security group: HTTP (80) is open, because the container is published on port 80. SSH should come from **My IP**, not `0.0.0.0/0`.
   - Before (2026-11-27): `launch-wizard-1` allowed 22, 80 and 443 from `0.0.0.0/0`, and all outbound traffic.
-  - Done 2026-11-27: the port 22 source changed to My IP (Security Groups → `launch-wizard-1` → Edit inbound rules). 80 and 443 still allow `0.0.0.0/0`. SSH from the Mac with the key pair; the console's EC2 Instance Connect no longer gets through. When your network (and public IP) changes, update this rule.
+  - Done 2026-11-27: the port 22 source changed to My IP (Security Groups → `launch-wizard-1` → Edit inbound rules). 80 and 443 still allowed `0.0.0.0/0` until v2. SSH from the Mac with the key pair; the console's EC2 Instance Connect no longer gets through.
+  - Done 2026-11-30 (v2, [design §5](ci-cd-v2-design.md#5-restrict-inbound-http)): the 80 and 443 sources changed to My IP as well. From the Mac, 80 returned `{"status":"ok"}`, 443 was refused at once because nothing listens on it, and 22 still connected. From a phone on cellular data, 80 timed out.
+  - When your network (and public IP) changes, update the 22, 80 and 443 rules together.
   - Outbound must stay open: the host needs it for apt, ECR, S3 and the CodeDeploy endpoints.
 - [x] SSH in and install Docker and the AWS CLI. Done 2026-11-27 on Ubuntu 26.04.1 (x86_64), which has a 6.6 GB root volume. Ports 80 and 8000 were free beforehand. Use `docker.io` from apt and the official AWS CLI v2 installer, not the snap packages Ubuntu suggests. SSH with the full key path: `ssh -i ~/.ssh/internal-agent-key-pair.pem ubuntu@<public-ip>`.
 
