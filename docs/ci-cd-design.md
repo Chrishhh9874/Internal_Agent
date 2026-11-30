@@ -151,7 +151,7 @@ bundle.zip
 ### Rollback (not in v1)
 
 - Each bundle version pins one SHA, S3 versioning keeps the old bundles, and ECR keeps the old images. Redeploying an earlier revision pulls the old image, with no rebuild and no re-run of the tests. This only works while the old images are still in ECR, so no lifecycle policy may delete them.
-- A deployment group can roll back automatically when a deployment fails, for example when `validate.sh` fails. This is not enabled in v1. A bug that passes the health check counts as a successful deployment, so a person has to notice it and roll back.
+- A deployment group can roll back automatically when a deployment fails, for example when `validate.sh` fails. This is not enabled in v1; v2 plans to turn it on ([v2 §4](ci-cd-v2-design.md#4-automatic-rollback)). A bug that passes the health check counts as a successful deployment, so a person has to notice it and roll back.
 - Rollback only fixes a bad application version. If the pipeline itself is broken (a wrong workflow, a missing IAM permission), the new version never reaches EC2, so there is nothing to roll back. The only way is to fix the pipeline and go forward.
 
 ## 4. Repo layout
@@ -739,7 +739,7 @@ Note: the current Starlette prints a deprecation warning suggesting `httpx2` for
 
 #### Q8. Two merges close together
 
-Each merge starts its own workflow run, and whichever run uploads `bundle.zip` last wins. If an older commit's run finishes last, EC2 would end up running the older SHA. The notes don't cover this. One option is a GitHub Actions `concurrency` group on the deploy path; not decided.
+Each merge starts its own workflow run, and whichever run uploads `bundle.zip` last wins. If an older commit's run finishes last, EC2 would end up running the older SHA. The notes don't cover this. One option is a GitHub Actions `concurrency` group on the deploy path. **Planned for v2 (2026-11-30):** a workflow-level `concurrency` group that queues runs on `main` ([v2 §6](ci-cd-v2-design.md#6-concurrency-on-main)).
 
 #### Q9. Repo layout: `deploy/scripts/` vs root `scripts/`
 
