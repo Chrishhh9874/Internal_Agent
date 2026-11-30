@@ -243,10 +243,11 @@ Done 2026-11-27:
   - Agent install: **Never**, because it is already installed.
   - Deployment settings: `CodeDeployDefault.AllAtOnce`.
   - Load balancer: off. Rollbacks: off (v1).
+  - Done 2026-11-30 (v2, [design §4](ci-cd-v2-design.md#4-automatic-rollback)): Edit → Advanced → Rollbacks → **Roll back when a deployment fails** on. **Roll back when alarm thresholds are met** stays off, because there are no alarms.
 - [x] CodePipeline → Create pipeline → build a custom pipeline, name `internal-agent-pipeline`, new service role, default artifact store. Done 2026-11-27:
   - Execution mode Superseded, service role `AWSCodePipelineServiceRole-us-east-2-internal-agent-pipeline`, artifacts encrypted with the default AWS managed key.
   - Source: EventBridge rule on, automatic retry on.
-  - Deploy: **automatic rollback on stage failure unchecked**, matching the deployment group's rollback off; automatic retry also off.
+  - Deploy: **automatic rollback on stage failure unchecked**, matching the deployment group's rollback off; automatic retry also off. It stays unchecked after v2 turned on the deployment group's rollback, so that only one mechanism reacts to a failure.
   - Source: **Amazon S3**, bucket `internal-agent-deploy-bundles-4f7k2q`, object key `bundle.zip`. Keep the default (recommended) change detection.
   - Build: skip. Test: skip.
   - Deploy: **AWS CodeDeploy**, application `internal-agent`, deployment group `internal-agent-api`.
