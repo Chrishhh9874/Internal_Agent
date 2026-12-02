@@ -173,7 +173,11 @@ bundle.zip
 │       └── validate.sh
 ├── docs/
 │   ├── ci-cd-design.md        this document
-│   └── aws-setup.md           one-time console checklist
+│   ├── aws-setup.md           one-time console checklist
+│   ├── ci-cd-v2-design.md     v2 design and test results (added 2026-11-30)
+│   └── superpowers/
+│       └── plans/
+│           └── 2026-11-30-ci-cd-v2.md    v2 implementation plan
 ├── Dockerfile
 ├── .dockerignore
 ├── requirements.txt           runtime dependencies, installed in the image
