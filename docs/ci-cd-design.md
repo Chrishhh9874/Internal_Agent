@@ -395,7 +395,7 @@ The files in the repo decide what happens on every merge. The resources below ar
   - IMDSv2 is required. Termination protection is on; stop protection was off when checked on 2026-11-27.
   - No Elastic IP, so the public IP changes after a stop and start.
   - The instance was stopped on 2026-11-26 and started again on 2026-11-27 for the host setup. Every start gives it a new public IP, because there is no Elastic IP.
-  - The security group (`launch-wizard-1`) restricts SSH to My IP since 2026-11-27, and HTTP and HTTPS since 2026-11-30 ([v2 §5](ci-cd-v2-design.md#5-restrict-inbound-http)). Before that, HTTP and HTTPS allowed `0.0.0.0/0`.
+  - The security group (`launch-wizard-1`) restricts SSH to My IP since 2026-11-27, and HTTP and HTTPS since 2026-11-30 ([v2 §5](ci-cd-v2-design.md#5-restrict-inbound-http)). Before that, HTTP and HTTPS allowed `0.0.0.0/0`. Since 2026-12-06, SSH is also allowed from the EC2 Instance Connect prefix list, so the console's Connect works ([aws-setup §6](aws-setup.md#6-ec2-host)).
   - The instance role `internal-agent-ec2` was attached on 2026-11-27.
 - **ECR repository.** The notes said one existed, but on 2026-11-26 `aws ecr describe-repositories` found none in any region. `internal-agent-api` is created in us-east-2 instead.
 
@@ -608,10 +608,20 @@ A permission error names three things: who (`assumed-role/<role>`), the action (
 
 1. **The GitHub Actions run is green.** This only means the commands did not fail.
 2. **CodePipeline and CodeDeploy show a successful execution.** Both keep a history of every run.
-3. **The image on EC2 matches the latest commit.** This is the source of truth. Every merge should produce a new image, and the version running on EC2 should move with it.
-   - On EC2: `docker ps` shows the image tag of the `internal-agent` container.
-   - Locally: `git rev-parse origin/main` gives the latest commit. The two SHAs must match.
-   - To confirm the code is inside the image: `docker exec internal-agent ls /app/src`.
+3. **The image on EC2 matches the latest commit.** This is the source of truth, and the mentor's acceptance test (2026-12-05): log in to the instance and see the version change. A green run only shows the commands returned 0; a silent failure would look the same. Every merge should produce a new image, and the version running on EC2 should move with it.
+   - Log in: EC2 → the instance → Connect → EC2 Instance Connect, user `ubuntu`. This opens a shell on the host in the browser and needs no key on the Mac. It relies on the SSH rule for the Instance Connect prefix list ([aws-setup §6](aws-setup.md#6-ec2-host)). SSH from the Mac with the key pair also works from My IP.
+   - The code is not in a folder on the host. `/opt/internal-agent/deploy/` holds only the bundle; the code is inside the container, under `/app/src`.
+   - On EC2, run the four checks below. `image.env` is the image the last deployment asked for, `docker ps` is the image actually running, `docker exec` shows the code inside it, and `curl` shows it answers. `sed` strips the registry host, which contains the account ID.
+
+     ```bash
+     sed 's#.*/##' /opt/internal-agent/deploy/image.env
+     sudo docker ps --format '{{.Names}}  {{.Image}}  {{.Status}}' | sed 's#[^ ]*/##'
+     sudo docker exec internal-agent cat /app/src/main.py
+     curl -s localhost/api/health; echo
+     ```
+
+   - Locally: `git rev-parse origin/main` gives the latest commit. The SHAs must match.
+   - Checked 2026-12-06. Before the merge of pull request #10, EC2 ran `0ebf20f…` (#9), with the container up since the instance started. After the merge, `image.env` and the running container both showed `ba4e91c…`, #10's merge commit and the tip of `main`. The container's `src/main.py` matched the repo; it was unchanged, because #10 was docs only.
 
 ### Actions is green, but EC2 still runs the old SHA
 
