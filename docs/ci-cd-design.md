@@ -162,9 +162,10 @@ bundle.zip
 │   └── workflows/
 │       └── ci-cd.yml          the workflow (§5)
 ├── src/
-│   └── main.py                FastAPI app object `app`, GET /api/health
-├── tests/
-│   └── test_health.py         pytest tests, run on the runner
+│   └── main.py                FastAPI app object `app`, GET /api/health, POST /api/chat
+├── tests/                     pytest tests, run on the runner
+│   ├── test_health.py
+│   └── test_chat.py
 ├── deploy/                    zipped whole into bundle.zip
 │   ├── appspec.yml
 │   └── scripts/
@@ -184,6 +185,7 @@ bundle.zip
 ├── requirements-dev.txt       adds pytest and httpx; CI test job and local only
 ├── pyproject.toml             pytest config (puts the repo root on sys.path)
 ├── README.md
+├── CLAUDE.md                  working rules for Claude Code in this repo
 └── .gitignore                 also ignores deploy/image.env, which only CI writes
 ```
 
