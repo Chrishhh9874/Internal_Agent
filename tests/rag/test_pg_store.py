@@ -1,0 +1,77 @@
+"""PgStore against a real pgvector database.
+
+Runs only when TEST_DATABASE_URL points at a throwaway database; every test
+empties the tables first.
+"""
+
+import os
+from datetime import date
+
+import pytest
+
+from src.rag.chunker import Chunk
+from src.rag.manifest import DocMeta
+from tests.rag.fakes import FakeEmbedder
+
+URL = os.getenv("TEST_DATABASE_URL")
+pytestmark = [
+    pytest.mark.db,
+    pytest.mark.skipif(not URL, reason="set TEST_DATABASE_URL to a throwaway pgvector database"),
+]
+
+
+def meta(key: str) -> DocMeta:
+    return DocMeta(key, f"Title of {key}", "txt", key.split("/")[0], ["support"], "internal", date(2025, 7, 1), None)
+
+
+@pytest.fixture
+def store():
+    from src.db import apply_schema
+    from src.rag.pg_store import PgStore, open_pool
+
+    pool = open_pool(URL)
+    with pool.connection() as conn:
+        apply_schema(conn)  # idempotent: open_pool already applied it once
+        conn.execute("TRUNCATE documents CASCADE")
+    yield PgStore(pool)
+    pool.close()
+
+
+def chunks_for(texts):
+    return [Chunk(i, t, None) for i, t in enumerate(texts)], FakeEmbedder().embed_documents(texts)
+
+
+def test_replace_then_search_finds_the_chunk_first(store):
+    chunks, embs = chunks_for(["full refund within 14 days", "escalate to the team lead"])
+    store.replace_document(meta("all/refunds.txt"), "e1", chunks, embs)
+    [top, *_] = store.search(FakeEmbedder().embed_query("escalate to the team lead"), k=2)
+    assert (top.s3_key, top.chunk_index, top.title) == ("all/refunds.txt", 1, "Title of all/refunds.txt")
+    assert top.distance == pytest.approx(0.0, abs=1e-5)
+
+
+def test_search_respects_k(store):
+    chunks, embs = chunks_for([f"chunk number {i}" for i in range(6)])
+    store.replace_document(meta("all/many.txt"), "e1", chunks, embs)
+    assert len(store.search(FakeEmbedder().embed_query("chunk"), k=3)) == 3
+
+
+def test_replacing_twice_leaves_one_copy(store):
+    chunks, embs = chunks_for(["a b c", "d e f"])
+    store.replace_document(meta("all/x.txt"), "e1", chunks, embs)
+    store.replace_document(meta("all/x.txt"), "e2", chunks, embs)
+    assert store.document_etags() == {"all/x.txt": "e2"}
+    assert len(store.search(FakeEmbedder().embed_query("a b c"), k=10)) == 2
+
+
+def test_delete_missing_cascades_to_chunks(store):
+    for key in ("all/keep.txt", "all/gone.txt"):
+        store.replace_document(meta(key), "e1", *chunks_for([f"text of {key}"]))
+    assert store.delete_missing({"all/keep.txt"}) == 1
+    assert [h.s3_key for h in store.search(FakeEmbedder().embed_query("text"), k=10)] == ["all/keep.txt"]
+
+
+def test_mark_failed_hides_the_document(store):
+    store.replace_document(meta("all/x.txt"), "e1", *chunks_for(["some text"]))
+    store.mark_failed(meta("all/x.txt"), "e2", "no text layer")
+    assert store.document_etags() == {}
+    assert store.search(FakeEmbedder().embed_query("some text"), k=5) == []

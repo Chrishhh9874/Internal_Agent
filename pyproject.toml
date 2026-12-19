@@ -2,4 +2,7 @@
 # Put the repo root on sys.path so tests can `import src.main`.
 pythonpath = ["."]
 testpaths = ["tests"]
-markers = ["slow: loads the real embedding model; run with RUN_SLOW=1"]
+markers = [
+    "slow: loads the real embedding model; run with RUN_SLOW=1",
+    "db: needs a pgvector database; run with TEST_DATABASE_URL set",
+]
