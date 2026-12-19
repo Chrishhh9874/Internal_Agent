@@ -305,5 +305,5 @@ If something fails, use the troubleshooting section in [ci-cd-design.md §9](ci-
 Holds the documents the ingestion job reads; see [the RAG v1 design §8.6](superpowers/specs/2026-12-18-rag-v1-design.md#86-s3-layout).
 
 - [x] S3 → Create bucket. Region `us-east-2`, name `internal-agent-raw-docs-5341`, **Block all public access** on, other settings default. Done 2026-12-18.
-- [x] Upload from the Mac after `aws login`: `python scripts/fetch_gitlab_pages.py`, then `scripts/upload_dataset.sh internal-agent-raw-docs-5341`. Done 2026-12-18: 53 objects (19 company documents, 33 GitLab handbook pages, `manifest.json` at the root), prefixes `all/`, `support/`, `engineering/`, `finance/`, `hr/`, `gitlab-handbook/`.
+- [x] Upload from the Mac after `aws login`: `python scripts/fetch_gitlab_pages.py`, then `scripts/upload_dataset.sh internal-agent-raw-docs-5341`. Done 2026-12-18: 52 objects (19 company documents, 32 GitLab handbook pages, `manifest.json` at the root; the performance-indicators page was dropped because its source has no text), prefixes `all/`, `support/`, `engineering/`, `finance/`, `hr/`, `gitlab-handbook/`.
 - [ ] Give the EC2 instance role read access to this bucket only (`s3:ListBucket` on the bucket, `s3:GetObject` on `bucket/*`). Planned for 12/22 with the EC2 rollout (plan Task 13).

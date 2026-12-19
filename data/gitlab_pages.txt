@@ -4,7 +4,6 @@ https://handbook.gitlab.com/handbook/support/providing_excellent_customer_servic
 https://handbook.gitlab.com/handbook/support/support-engineer-responsibilities/
 https://handbook.gitlab.com/handbook/support/channels/
 https://handbook.gitlab.com/handbook/support/support-incident-response/
-https://handbook.gitlab.com/handbook/support/performance-indicators/
 https://handbook.gitlab.com/handbook/support/workflows/communication-tips/
 https://handbook.gitlab.com/handbook/support/workflows/customer_calls/
 https://handbook.gitlab.com/handbook/support/workflows/customer_emergencies_workflows/
