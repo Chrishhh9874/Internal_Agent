@@ -2,3 +2,6 @@
 -r requirements.txt
 pytest==9.2.0
 httpx==0.29.0
+# Render the sample dataset (scripts/generate_dataset.py).
+fpdf2==2.9.0
+python-docx==1.2.0
