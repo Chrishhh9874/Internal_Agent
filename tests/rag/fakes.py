@@ -26,3 +26,40 @@ class FakeEmbedder:
 
     def embed_query(self, text: str) -> list[float]:
         return self._vector(text)
+
+
+class InMemoryStore:
+    """Store double: keeps documents and chunks in dicts, searches by dot product."""
+
+    def __init__(self) -> None:
+        self.docs: dict[str, dict] = {}
+        self.chunks: dict[str, list] = {}
+
+    def document_etags(self) -> dict[str, str]:
+        return {k: d["etag"] for k, d in self.docs.items() if d["status"] == "indexed"}
+
+    def replace_document(self, meta, etag, chunks, embeddings) -> None:
+        self.docs[meta.key] = {"meta": meta, "etag": etag, "status": "indexed", "error": None}
+        self.chunks[meta.key] = list(zip(chunks, embeddings))
+
+    def mark_failed(self, meta, etag, error) -> None:
+        self.docs[meta.key] = {"meta": meta, "etag": etag, "status": "failed", "error": error}
+        self.chunks.pop(meta.key, None)
+
+    def delete_missing(self, keep_keys: set[str]) -> int:
+        gone = [k for k in self.docs if k not in keep_keys]
+        for k in gone:
+            self.docs.pop(k)
+            self.chunks.pop(k, None)
+        return len(gone)
+
+    def search(self, query_embedding, k):
+        from src.rag.store import Hit
+
+        scored = [
+            Hit(self.docs[key]["meta"].title, key, chunk.index,
+                1.0 - sum(a * b for a, b in zip(query_embedding, emb)), chunk.content)
+            for key, pairs in self.chunks.items()
+            for chunk, emb in pairs
+        ]
+        return sorted(scored, key=lambda h: h.distance)[:k]
