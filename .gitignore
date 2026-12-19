@@ -221,3 +221,6 @@ __marimo__/
 
 # Written by CI on each deploy; never committed
 deploy/image.env
+
+# GitLab handbook pages fetched by scripts/fetch_gitlab_pages.py; content license unconfirmed, never committed
+data/gitlab/

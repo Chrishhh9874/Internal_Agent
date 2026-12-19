@@ -1,0 +1,35 @@
+# GitLab handbook pages used as supplementary support-practice documents.
+# Content is downloaded by scripts/fetch_gitlab_pages.py and never committed.
+https://handbook.gitlab.com/handbook/support/providing_excellent_customer_service/
+https://handbook.gitlab.com/handbook/support/support-engineer-responsibilities/
+https://handbook.gitlab.com/handbook/support/channels/
+https://handbook.gitlab.com/handbook/support/support-incident-response/
+https://handbook.gitlab.com/handbook/support/performance-indicators/
+https://handbook.gitlab.com/handbook/support/workflows/communication-tips/
+https://handbook.gitlab.com/handbook/support/workflows/customer_calls/
+https://handbook.gitlab.com/handbook/support/workflows/customer_emergencies_workflows/
+https://handbook.gitlab.com/handbook/support/workflows/emergency-to-escalation-process/
+https://handbook.gitlab.com/handbook/support/workflows/emotionally-charged-tickets/
+https://handbook.gitlab.com/handbook/support/workflows/escalations-support_engineer/
+https://handbook.gitlab.com/handbook/support/workflows/escalations-support_manager/
+https://handbook.gitlab.com/handbook/support/workflows/feedbacks_and_complaints/
+https://handbook.gitlab.com/handbook/support/workflows/how-to-get-help/
+https://handbook.gitlab.com/handbook/support/workflows/how-to-respond-to-feedback/
+https://handbook.gitlab.com/handbook/support/workflows/how-to-respond-to-tickets/
+https://handbook.gitlab.com/handbook/support/workflows/high-priority-all-regions-tickets-workflow/
+https://handbook.gitlab.com/handbook/support/workflows/meeting-frt-sla/
+https://handbook.gitlab.com/handbook/support/workflows/ooo-ticket-management/
+https://handbook.gitlab.com/handbook/support/workflows/account_verification/
+https://handbook.gitlab.com/handbook/support/workflows/data_handling/
+https://handbook.gitlab.com/handbook/support/workflows/removing-sensitive-information/
+https://handbook.gitlab.com/handbook/support/workflows/downtime_credits_workflow/
+https://handbook.gitlab.com/handbook/support/workflows/setting_ticket_priority/
+https://handbook.gitlab.com/handbook/support/workflows/sla_and_views/
+https://handbook.gitlab.com/handbook/support/workflows/support_hold/
+https://handbook.gitlab.com/handbook/support/workflows/ticket_lifecycle/
+https://handbook.gitlab.com/handbook/support/workflows/ticket_triage/
+https://handbook.gitlab.com/handbook/support/workflows/ticketing_style_guide/
+https://handbook.gitlab.com/handbook/support/workflows/very_breached_tickets/
+https://handbook.gitlab.com/handbook/support/workflows/working-on-tickets/
+https://handbook.gitlab.com/handbook/support/workflows/ticket-transfers/
+https://handbook.gitlab.com/handbook/support/managers/manager-responsibilities/
