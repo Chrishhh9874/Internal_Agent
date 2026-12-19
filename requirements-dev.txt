@@ -4,3 +4,5 @@ pytest==9.2.0
 httpx==0.29.0
 # Render the sample dataset (scripts/generate_dataset.py) and loader test fixtures.
 fpdf2==2.9.0
+# Lets boto3 use `aws login` credentials on the Mac; EC2 uses the instance role and does not need it.
+awscrt==0.38.0
