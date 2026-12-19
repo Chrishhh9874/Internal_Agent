@@ -20,6 +20,7 @@ These names are proposals; change any of them before you start. If you change on
 | CodeDeploy deployment group | `internal-agent-api` |
 | EC2 tag used by the deployment group | `DeployGroup` = `internal-agent-api` |
 | CodePipeline | `internal-agent-pipeline` |
+| S3 raw-documents bucket (RAG v1) | `internal-agent-raw-docs-5341` (created 2026-12-18 in step 11) |
 
 ## 1. S3 bundle bucket
 
@@ -298,3 +299,11 @@ Done 2026-11-27:
   - So pipeline deploys read the **artifact bucket**.
 
 If something fails, use the troubleshooting section in [ci-cd-design.md §9](ci-cd-design.md#9-verification-and-troubleshooting).
+
+## 11. Raw-documents bucket (RAG v1)
+
+Holds the documents the ingestion job reads; see [the RAG v1 design §8.6](superpowers/specs/2026-12-18-rag-v1-design.md#86-s3-layout).
+
+- [x] S3 → Create bucket. Region `us-east-2`, name `internal-agent-raw-docs-5341`, **Block all public access** on, other settings default. Done 2026-12-18.
+- [x] Upload from the Mac after `aws login`: `python scripts/fetch_gitlab_pages.py`, then `scripts/upload_dataset.sh internal-agent-raw-docs-5341`. Done 2026-12-18: 53 objects (19 company documents, 33 GitLab handbook pages, `manifest.json` at the root), prefixes `all/`, `support/`, `engineering/`, `finance/`, `hr/`, `gitlab-handbook/`.
+- [ ] Give the EC2 instance role read access to this bucket only (`s3:ListBucket` on the bucket, `s3:GetObject` on `bucket/*`). Planned for 12/22 with the EC2 rollout (plan Task 13).
