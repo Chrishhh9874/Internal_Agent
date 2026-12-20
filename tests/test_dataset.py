@@ -15,6 +15,7 @@ MANIFEST = SAMPLE / "manifest.json"
 QUESTIONS = DATA / "eval" / "questions.json"
 
 PLANTED_TAGS = {"version", "negation", "error-code", "pii", "gitlab-overlap"}
+SENSITIVITY_LEVELS = {"public", "internal", "confidential"}
 
 
 def sample_keys() -> set[str]:
@@ -44,8 +45,13 @@ def test_every_manifest_key_exists():
 def test_manifest_entries_have_the_contract_fields():
     for key, entry in manifest().items():
         assert set(entry) == {"title", "allowed_groups", "sensitivity", "version_date", "source_url"}, key
-        assert entry["sensitivity"] in {"internal", "confidential"}, key
+        assert entry["sensitivity"] in SENSITIVITY_LEVELS, key
         assert entry["allowed_groups"], key
+
+
+def test_only_customer_facing_documents_are_public():
+    public = {key for key, entry in manifest().items() if entry["sensitivity"] == "public"}
+    assert public == {"all/customer-faq.md", "all/service-terms.pdf"}
 
 
 def test_all_four_formats_are_present():

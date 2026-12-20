@@ -25,7 +25,7 @@ Who asks questions in the chat: **customer-service staff (internal)**, not custo
 
 ## 3. Non-goals for v1
 
-- LLM answer generation, sensitivity-based model routing.
+- LLM answer generation, sensitivity-based model routing (the levels and the routing rule are fixed in 7.3; the routing itself is not built).
 - Permission filtering at query time. The metadata is stored now; filtering waits until there is login and the app knows who the user is.
 - Rerank, hybrid (keyword + vector) search, query rewriting, an ANN index.
 - Event-based ingestion (S3 events + SQS). The mentor put the daily job first.
@@ -112,7 +112,7 @@ The column names and types below are a fixed contract (builder's call, 2026-12-1
 | `format` | `text` | `pdf`, `docx`, `md`, `txt` |
 | `department` | `text` | `support`, `finance`, `engineering`, `hr`, `all`, `gitlab-handbook` |
 | `allowed_groups` | `text[]` | |
-| `sensitivity` | `text` | `internal` or `confidential` |
+| `sensitivity` | `text` | `public`, `internal` or `confidential`; see Sensitivity levels below |
 | `version_date` | `date` | nullable |
 | `source_url` | `text` | nullable |
 | `status` | `text` | `indexed` or `failed` |
@@ -133,6 +133,19 @@ The column names and types below are a fixed contract (builder's call, 2026-12-1
 | `sensitivity` | `text` | copied from the document |
 
 Behaviors the code relies on: `s3_key` is unique; deleting a document deletes its chunks; `(document_id, chunk_index)` is unique; the required fields reject NULL.
+
+**Sensitivity levels** (Chris, 2026-12-19). `sensitivity` answers only "where may this content be processed"; who may see it is `allowed_groups`.
+
+| Level | May be processed by | Examples in the sample data |
+| --- | --- | --- |
+| `public` | any model, including external APIs | customer FAQ, service terms, the GitLab handbook pages |
+| `internal` | self-hosted models, or a managed model inside our own cloud account (the exact rule is decided when routing is built) | policies, support procedures |
+| `confidential` | self-hosted models only | customer case notes, pricing, employee handbook |
+
+- A request is routed by the highest sensitivity among the chunks it retrieved.
+- A document with no sensitivity in the manifest gets `internal` (fail closed: untagged content never reaches an external model).
+- Two levels were not enough: with only `internal` and `confidential` nothing could ever go to an external model, so routing would have no choice to make. A fourth level (`restricted`) was rejected because it would not change any routing rule.
+- Routing itself stays out of v1; v1 stores the level and the schema rejects any other value.
 
 The storage code still sits behind a small interface with an in-memory fake, so the sync logic can be tested without a database.
 
@@ -155,7 +168,7 @@ The storage code still sits behind a small interface with an in-memory fake, so 
   3. Gone from the source: delete the document and its chunks.
   4. Unchanged: skip.
   5. End with one summary log line (added, updated, deleted, skipped, failed).
-- **Metadata**: department comes from the top-level S3 prefix. Title, allowed groups, sensitivity, version date and source URL come from a manifest file at the bucket root; a key missing from the manifest gets defaults (allowed groups = its prefix's department, sensitivity = internal).
+- **Metadata**: department comes from the top-level S3 prefix. Title, allowed groups, sensitivity, version date and source URL come from a manifest file at the bucket root; a key missing from the manifest gets defaults (allowed groups = its prefix's department, sensitivity = internal, which fails closed).
 - **Trigger on EC2**: a systemd timer that runs the command daily inside a container from the current image. It should catch up after the instance was stopped (systemd `Persistent=true`), and there is a documented command to run it by hand. On the Mac it runs by hand.
 
 ### 7.6 Online retrieval
@@ -191,9 +204,9 @@ A company of about 50 people selling 6- and 12-month career-coaching and trainin
 
 | Category | Examples | Format | Allowed groups | Sensitivity |
 | --- | --- | --- | --- | --- |
-| Customer-facing policies | service terms, refund and cancellation policy, payment plans, pausing or extending a program, response-time commitments | PDF | all | internal |
+| Customer-facing policies | service terms, refund and cancellation policy, payment plans, pausing or extending a program, response-time commitments | PDF | all | internal; service terms public |
 | Support procedures | handling a refund request, approval thresholds, escalating complaints, reply templates and tone | DOCX | support | internal |
-| FAQ | common customer questions with standard answers | Markdown | all | internal |
+| FAQ | common customer questions with standard answers | Markdown | all | public |
 | Customer case notes | email or ticket history for individual customers, with fake PII (names, emails, phone numbers) | TXT | support | confidential |
 | Other departments | pricing and cost breakdown (finance), learner-platform troubleshooting with error codes (engineering), employee handbook with salary bands (hr) | mixed | own department | confidential where it makes sense |
 
@@ -209,7 +222,7 @@ All PII is invented and marked as fictional. Generated documents are committed t
 ### 8.3 GitLab handbook pages (about 30, for variety)
 
 - Only customer-support-related pages (ticket handling, escalation, communicating with customers), treated as general support practice. They describe GitLab's own product, so the manifest marks their source and they are supplementary material.
-- Markdown, under the `gitlab-handbook/` prefix, allowed groups = support, sensitivity = internal, source URL recorded per page.
+- Markdown, under the `gitlab-handbook/` prefix, allowed groups = support, sensitivity = public (the pages are published on the web), source URL recorded per page.
 - **Not committed.** The repo holds the page list and a script that downloads the pages and uploads them to S3. The README credits the GitLab handbook as the source. Use is limited to this personal learning project because the content license is unconfirmed.
 
 ### 8.4 Topics must not collide
@@ -243,7 +256,7 @@ The demo is through Postman, as in the 12/15 class; v1 has no chat UI. All EC2 w
 - **Where models run**: models that run on every request and are heavy (query rewriting, reranking many candidates with a generative model) go on the GPU tier with vLLM; light ones, or ones that can run in batch during ingestion (sensitivity classification of chunks), stay on the CPU tier. Keeping retrieval on the CPU tier also means it works while the GPU machine is off.
 - Move the vector store to RDS and the trigger to EventBridge (Decision Log plan); add the event-based path.
 - Permission filtering once login exists (watch the HNSW + filter "fewer than k" issue noted in the vault).
-- Sensitivity tags feeding model routing.
+- Sensitivity tags feeding model routing, by the rule in 7.3 (highest level among the retrieved chunks).
 - Rerank (the mentor's idea: take the top 500–1000, let a small model pick 5–10), hybrid search for exact terms like error codes, query rewriting for follow-up questions.
 - Evaluation beyond recall@k: an AI judge per query, results reported to CloudWatch, user feedback.
 - More formats: HTML and wiki exports, OCR.

@@ -21,13 +21,13 @@ OUT = ROOT / "data" / "sample"
 
 # key, title, allowed groups, sensitivity, version date
 DOCS = [
-    ("all/service-terms.pdf", "Service Terms", ["all"], "internal", "2025-07-01"),
+    ("all/service-terms.pdf", "Service Terms", ["all"], "public", "2025-07-01"),
     ("all/refund-policy-2025.pdf", "Refund Policy (effective 2025-07-01)", ["all"], "internal", "2025-07-01"),
     ("all/refund-policy-2024.pdf", "Refund Policy (effective 2024-01-01)", ["all"], "internal", "2024-01-01"),
     ("all/payment-plans.pdf", "Payment Plans", ["all"], "internal", "2025-07-01"),
     ("all/pause-and-extension-policy.pdf", "Pause and Extension Policy", ["all"], "internal", "2025-07-01"),
     ("all/response-time-commitments.pdf", "Response Time Commitments", ["all"], "internal", "2025-07-01"),
-    ("all/customer-faq.md", "Customer FAQ", ["all"], "internal", "2025-09-15"),
+    ("all/customer-faq.md", "Customer FAQ", ["all"], "public", "2025-09-15"),
     ("all/privacy-and-pii-handling.pdf", "Privacy and PII Handling Policy", ["all"], "internal", "2025-03-01"),
     ("support/refund-sop-2025.docx", "Refund Handling Procedure (2025-07-01)", ["support"], "internal", "2025-07-01"),
     ("support/refund-sop-2024.docx", "Refund Handling Procedure (2024-01-01)", ["support"], "internal", "2024-01-01"),

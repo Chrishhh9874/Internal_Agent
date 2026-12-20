@@ -79,6 +79,17 @@ def fetch_markdown(page_url: str) -> str:
         return download(index_url_for(page_url))
 
 
+def manifest_entry(url: str, slug: str, title: str | None) -> dict:
+    """Handbook pages are published on the web, so they are public."""
+    return {
+        "title": f"GitLab Support Handbook: {title or slug}",
+        "allowed_groups": ["support"],
+        "sensitivity": "public",
+        "version_date": None,
+        "source_url": url,
+    }
+
+
 def main() -> int:
     urls = [line.strip() for line in PAGES.read_text().splitlines() if line.startswith("https://")]
     OUT.mkdir(parents=True, exist_ok=True)
@@ -92,13 +103,7 @@ def main() -> int:
             failed.append(url)
             continue
         (OUT / f"{slug}.md").write_text(clean_body(body), encoding="utf-8")
-        manifest[f"gitlab-handbook/{slug}.md"] = {
-            "title": f"GitLab Support Handbook: {title or slug}",
-            "allowed_groups": ["support"],
-            "sensitivity": "internal",
-            "version_date": None,
-            "source_url": url,
-        }
+        manifest[f"gitlab-handbook/{slug}.md"] = manifest_entry(url, slug, title)
         print(f"saved   {slug}.md")
         time.sleep(0.5)  # one request at a time, gently
     (OUT / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")

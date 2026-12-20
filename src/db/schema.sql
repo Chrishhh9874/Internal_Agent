@@ -11,7 +11,9 @@ CREATE TABLE IF NOT EXISTS documents (
     format         text        NOT NULL,
     department     text        NOT NULL,
     allowed_groups text[]      NOT NULL,
-    sensitivity    text        NOT NULL CHECK (sensitivity IN ('internal', 'confidential')),
+    -- Where the content may be processed: public = any model, internal = self-hosted or
+    -- inside our own cloud account, confidential = self-hosted only. Access is allowed_groups.
+    sensitivity    text        NOT NULL CHECK (sensitivity IN ('public', 'internal', 'confidential')),
     version_date   date,
     source_url     text,
     status         text        NOT NULL CHECK (status IN ('indexed', 'failed')),

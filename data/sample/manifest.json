@@ -4,7 +4,7 @@
     "allowed_groups": [
       "all"
     ],
-    "sensitivity": "internal",
+    "sensitivity": "public",
     "version_date": "2025-07-01",
     "source_url": null
   },
@@ -58,7 +58,7 @@
     "allowed_groups": [
       "all"
     ],
-    "sensitivity": "internal",
+    "sensitivity": "public",
     "version_date": "2025-09-15",
     "source_url": null
   },

@@ -31,3 +31,19 @@ def test_hugo_shortcodes_are_removed():
 
 def test_text_without_front_matter_is_kept():
     assert fetch.split_front_matter("Just text") == (None, "Just text")
+
+
+def test_manifest_entry_marks_handbook_pages_public():
+    assert fetch.manifest_entry(PAGE, "workflows--ticket_triage", "Ticket Triage") == {
+        "title": "GitLab Support Handbook: Ticket Triage",
+        "allowed_groups": ["support"],
+        "sensitivity": "public",
+        "version_date": None,
+        "source_url": PAGE,
+    }
+
+
+def test_manifest_entry_falls_back_to_the_slug_for_the_title():
+    assert fetch.manifest_entry(PAGE, "workflows--ticket_triage", None)["title"] == (
+        "GitLab Support Handbook: workflows--ticket_triage"
+    )

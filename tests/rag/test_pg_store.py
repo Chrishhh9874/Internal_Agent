@@ -20,8 +20,8 @@ pytestmark = [
 ]
 
 
-def meta(key: str) -> DocMeta:
-    return DocMeta(key, f"Title of {key}", "txt", key.split("/")[0], ["support"], "internal", date(2025, 7, 1), None)
+def meta(key: str, sensitivity: str = "internal") -> DocMeta:
+    return DocMeta(key, f"Title of {key}", "txt", key.split("/")[0], ["support"], sensitivity, date(2025, 7, 1), None)
 
 
 @pytest.fixture
@@ -75,3 +75,16 @@ def test_mark_failed_hides_the_document(store):
     store.mark_failed(meta("all/x.txt"), "e2", "no text layer")
     assert store.document_etags() == {}
     assert store.search(FakeEmbedder().embed_query("some text"), k=5) == []
+
+
+@pytest.mark.parametrize("level", ["public", "internal", "confidential"])
+def test_every_sensitivity_level_is_stored(store, level):
+    store.replace_document(meta("all/x.txt", level), "e1", *chunks_for(["some text"]))
+    assert store.document_etags() == {"all/x.txt": "e1"}
+
+
+def test_an_unknown_sensitivity_level_is_rejected(store):
+    import psycopg
+
+    with pytest.raises(psycopg.errors.CheckViolation):
+        store.replace_document(meta("all/x.txt", "restricted"), "e1", *chunks_for(["some text"]))
