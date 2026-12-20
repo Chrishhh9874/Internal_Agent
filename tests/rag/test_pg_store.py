@@ -96,3 +96,18 @@ def test_indexed_documents_returns_what_was_stored(store, version_date, source_u
     stored = DocMeta("all/x.txt", "Refunds", "txt", "all", ["all", "support"], "public", version_date, source_url)
     store.replace_document(stored, "e1", *chunks_for(["some text"]))
     assert store.indexed_documents() == {"all/x.txt": IndexedDocument("e1", stored)}
+
+
+def test_the_search_pool_serves_searches(store):
+    # The API's pool: no schema step, vectors still registered on every connection.
+    from src.rag.pg_store import PgStore, open_search_pool
+
+    chunks, embs = chunks_for(["full refund within 14 days"])
+    store.replace_document(meta("all/refunds.txt"), "e1", chunks, embs)
+
+    pool = open_search_pool(URL)
+    try:
+        [top] = PgStore(pool).search(FakeEmbedder().embed_query("full refund within 14 days"), k=1)
+    finally:
+        pool.close()
+    assert top.s3_key == "all/refunds.txt"

@@ -43,6 +43,19 @@ def open_pool(database_url: str) -> ConnectionPool:
     return ConnectionPool(database_url, min_size=1, max_size=4, configure=register_vector, open=True)
 
 
+def open_search_pool(database_url: str, timeout: float = 2.0) -> ConnectionPool:
+    """The API's pool. It neither applies the schema nor waits for the database, so the app
+    starts while Postgres is down and starts finding results once it is up; the pool keeps
+    reconnecting in the background. A request waits at most `timeout` seconds for a
+    connection (the pool default is 30) before retrieval gives up for that request.
+    `check` replaces connections that died with a database restart before handing them out."""
+    return ConnectionPool(
+        database_url, min_size=1, max_size=4, configure=register_vector,
+        check=ConnectionPool.check_connection, timeout=timeout,
+        kwargs={"connect_timeout": 5}, open=True,
+    )
+
+
 def _document_params(meta: DocMeta, etag: str, status: str, error: str | None) -> dict:
     return {
         "s3_key": meta.key, "etag": etag, "title": meta.title, "format": meta.format,
