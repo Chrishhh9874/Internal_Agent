@@ -163,10 +163,10 @@ The storage code still sits behind a small interface with an in-memory fake, so 
 - **Loaders**: one per file extension, chosen from a registry: `.pdf`, `.docx`, `.md`, `.txt`. Each returns plain text, plus headings where cheap. An unknown extension or a parse error is logged, recorded on the document row, and skipped.
 - **Chunking**: fixed size with overlap, roughly 300–500 tokens and 10–20% overlap, breaking at paragraph boundaries where easy. Exact numbers are the builder's call.
 - **Sync** (idempotent):
-  1. List objects in the source and compare with `documents` by key and ETag.
+  1. List objects in the source and compare with `documents` by key, ETag and manifest metadata.
   2. New or changed: load, chunk, embed, then in one transaction delete the document's old chunks, insert the new ones, and update its row.
   3. Gone from the source: delete the document and its chunks.
-  4. Unchanged: skip.
+  4. Unchanged (same ETag and same manifest entry): skip. A change to the manifest alone, such as a new sensitivity or group list, counts as changed: the document is processed again so the copies in `chunks` are rewritten too (Chris, 2026-12-19; re-embedding one document is cheap at this size).
   5. End with one summary log line (added, updated, deleted, skipped, failed).
 - **Metadata**: department comes from the top-level S3 prefix. Title, allowed groups, sensitivity, version date and source URL come from a manifest file at the bucket root; a key missing from the manifest gets defaults (allowed groups = its prefix's department, sensitivity = internal, which fails closed).
 - **Trigger on EC2**: a systemd timer that runs the command daily inside a container from the current image. It should catch up after the instance was stopped (systemd `Persistent=true`), and there is a documented command to run it by hand. On the Mac it runs by hand.

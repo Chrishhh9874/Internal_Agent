@@ -35,8 +35,10 @@ class InMemoryStore:
         self.docs: dict[str, dict] = {}
         self.chunks: dict[str, list] = {}
 
-    def document_etags(self) -> dict[str, str]:
-        return {k: d["etag"] for k, d in self.docs.items() if d["status"] == "indexed"}
+    def indexed_documents(self):
+        from src.rag.store import IndexedDocument
+
+        return {k: IndexedDocument(d["etag"], d["meta"]) for k, d in self.docs.items() if d["status"] == "indexed"}
 
     def replace_document(self, meta, etag, chunks, embeddings) -> None:
         self.docs[meta.key] = {"meta": meta, "etag": etag, "status": "indexed", "error": None}

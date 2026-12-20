@@ -8,7 +8,7 @@ from psycopg_pool import ConnectionPool
 from src.db import SEARCH_SQL, apply_schema
 from src.rag.chunker import Chunk
 from src.rag.manifest import DocMeta
-from src.rag.store import Hit
+from src.rag.store import Hit, IndexedDocument
 
 UPSERT_DOCUMENT = """
 INSERT INTO documents (s3_key, etag, title, format, department, allowed_groups,
@@ -27,6 +27,12 @@ RETURNING id
 INSERT_CHUNK = """
 INSERT INTO chunks (document_id, chunk_index, content, heading, embedding, allowed_groups, sensitivity)
 VALUES (%s, %s, %s, %s, %s, %s, %s)
+"""
+
+INDEXED_DOCUMENTS = """
+SELECT s3_key, etag, title, format, department, allowed_groups, sensitivity, version_date, source_url
+FROM documents
+WHERE status = 'indexed'
 """
 
 
@@ -50,10 +56,13 @@ class PgStore:
     def __init__(self, pool: ConnectionPool) -> None:
         self._pool = pool
 
-    def document_etags(self) -> dict[str, str]:
+    def indexed_documents(self) -> dict[str, IndexedDocument]:
         with self._pool.connection() as conn:
-            rows = conn.execute("SELECT s3_key, etag FROM documents WHERE status = 'indexed'").fetchall()
-        return dict(rows)
+            rows = conn.execute(INDEXED_DOCUMENTS).fetchall()
+        return {
+            key: IndexedDocument(etag, DocMeta(key, title, fmt, department, list(groups), sensitivity, version_date, url))
+            for key, etag, title, fmt, department, groups, sensitivity, version_date, url in rows
+        }
 
     def replace_document(self, meta: DocMeta, etag: str, chunks: list[Chunk], embeddings: list[list[float]]) -> None:
         with self._pool.connection() as conn, conn.transaction():

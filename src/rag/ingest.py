@@ -12,7 +12,7 @@ from src.rag.embedder import Embedder
 from src.rag.loaders import LoadError, load_text
 from src.rag.manifest import load_manifest, meta_for
 from src.rag.sources import Source
-from src.rag.store import Store
+from src.rag.store import IndexedDocument, Store
 
 log = logging.getLogger(__name__)
 
@@ -30,13 +30,15 @@ def sync(source: Source, store: Store, embedder: Embedder) -> SyncReport:
     report = SyncReport()
     manifest = load_manifest(source)
     objects = source.list_objects()
-    indexed = store.document_etags()
+    indexed = store.indexed_documents()
 
     for obj in objects:
-        if indexed.get(obj.key) == obj.etag:
+        meta = meta_for(obj.key, manifest)
+        # Skip only if neither the file nor its manifest entry changed: a new
+        # sensitivity or group list must reach the document and its chunks.
+        if indexed.get(obj.key) == IndexedDocument(obj.etag, meta):
             report.skipped += 1
             continue
-        meta = meta_for(obj.key, manifest)
         try:
             chunks = chunk_text(load_text(source.read(obj.key), meta.format))
             if not chunks:

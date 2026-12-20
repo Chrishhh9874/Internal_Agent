@@ -11,6 +11,7 @@ import pytest
 
 from src.rag.chunker import Chunk
 from src.rag.manifest import DocMeta
+from src.rag.store import IndexedDocument
 from tests.rag.fakes import FakeEmbedder
 
 URL = os.getenv("TEST_DATABASE_URL")
@@ -59,7 +60,7 @@ def test_replacing_twice_leaves_one_copy(store):
     chunks, embs = chunks_for(["a b c", "d e f"])
     store.replace_document(meta("all/x.txt"), "e1", chunks, embs)
     store.replace_document(meta("all/x.txt"), "e2", chunks, embs)
-    assert store.document_etags() == {"all/x.txt": "e2"}
+    assert {k: d.etag for k, d in store.indexed_documents().items()} == {"all/x.txt": "e2"}
     assert len(store.search(FakeEmbedder().embed_query("a b c"), k=10)) == 2
 
 
@@ -73,14 +74,14 @@ def test_delete_missing_cascades_to_chunks(store):
 def test_mark_failed_hides_the_document(store):
     store.replace_document(meta("all/x.txt"), "e1", *chunks_for(["some text"]))
     store.mark_failed(meta("all/x.txt"), "e2", "no text layer")
-    assert store.document_etags() == {}
+    assert store.indexed_documents() == {}
     assert store.search(FakeEmbedder().embed_query("some text"), k=5) == []
 
 
 @pytest.mark.parametrize("level", ["public", "internal", "confidential"])
 def test_every_sensitivity_level_is_stored(store, level):
     store.replace_document(meta("all/x.txt", level), "e1", *chunks_for(["some text"]))
-    assert store.document_etags() == {"all/x.txt": "e1"}
+    assert store.indexed_documents()["all/x.txt"].meta.sensitivity == level
 
 
 def test_an_unknown_sensitivity_level_is_rejected(store):
@@ -88,3 +89,10 @@ def test_an_unknown_sensitivity_level_is_rejected(store):
 
     with pytest.raises(psycopg.errors.CheckViolation):
         store.replace_document(meta("all/x.txt", "restricted"), "e1", *chunks_for(["some text"]))
+
+
+@pytest.mark.parametrize("version_date, source_url", [(date(2025, 7, 1), "https://example.com/x"), (None, None)])
+def test_indexed_documents_returns_what_was_stored(store, version_date, source_url):
+    stored = DocMeta("all/x.txt", "Refunds", "txt", "all", ["all", "support"], "public", version_date, source_url)
+    store.replace_document(stored, "e1", *chunks_for(["some text"]))
+    assert store.indexed_documents() == {"all/x.txt": IndexedDocument("e1", stored)}

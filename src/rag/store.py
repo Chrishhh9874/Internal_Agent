@@ -20,9 +20,17 @@ class Hit:
     content: str
 
 
+@dataclass(frozen=True)
+class IndexedDocument:
+    """What the store holds for a document: the source ETag and the metadata it was indexed with."""
+
+    etag: str
+    meta: DocMeta
+
+
 class Store(Protocol):
-    def document_etags(self) -> dict[str, str]:
-        """ETags of documents whose last ingest succeeded (status 'indexed')."""
+    def indexed_documents(self) -> dict[str, IndexedDocument]:
+        """Documents whose last ingest succeeded (status 'indexed'), by key."""
         ...
 
     def replace_document(self, meta: DocMeta, etag: str, chunks: list[Chunk], embeddings: list[list[float]]) -> None:
