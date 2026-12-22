@@ -7,6 +7,7 @@ from fastapi import FastAPI, Request
 from pydantic import BaseModel, Field
 
 from src.config import load_settings
+from src.rag.chunker import without_overlap
 from src.rag.embedder import FastEmbedEmbedder
 from src.rag.pg_store import PgStore, open_search_pool
 from src.rag.retriever import Retriever
@@ -85,7 +86,7 @@ def chat(req: ChatRequest, request: Request) -> ChatResponse:
         reply=f"Received: {req.message}",
         sources=[
             SourceOut(title=h.title, s3_key=h.s3_key, chunk_index=h.chunk_index,
-                      distance=h.distance, snippet=h.content[:SNIPPET_CHARS])
+                      distance=h.distance, snippet=without_overlap(h.content, h.chunk_index)[:SNIPPET_CHARS])
             for h in hits
         ],
     )

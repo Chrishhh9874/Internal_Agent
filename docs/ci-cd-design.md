@@ -162,23 +162,35 @@ bundle.zip
 │   └── workflows/
 │       └── ci-cd.yml          the workflow (§5)
 ├── src/
-│   └── main.py                FastAPI app object `app`, GET /api/health, POST /api/chat
+│   ├── main.py                FastAPI app object `app`, GET /api/health, POST /api/chat
+│   ├── config.py              settings read from environment variables
+│   ├── rag/                   RAG v1: sources, loaders, chunker, embedder, store, ingest, retriever
+│   └── db/                    schema.sql and search.sql for pgvector
 ├── tests/                     pytest tests, run on the runner
-│   ├── test_health.py
-│   └── test_chat.py
+│   ├── test_health.py, test_chat.py, ...
+│   └── rag/                   RAG unit tests; database tests need TEST_DATABASE_URL
+├── scripts/                   run from the Mac: sample data, GitLab pages, S3 upload, recall@k evaluation
+├── data/
+│   ├── sample/                sample company documents and manifest.json (uploaded to S3)
+│   ├── sample-src/            Markdown sources the sample documents are generated from
+│   ├── eval/                  questions.json for scripts/evaluate.py
+│   ├── gitlab_pages.txt       the GitLab handbook pages to fetch
+│   └── gitlab/                fetched GitLab handbook pages; gitignored, never committed
 ├── deploy/                    zipped whole into bundle.zip
 │   ├── appspec.yml
-│   └── scripts/
-│       ├── pull.sh
-│       ├── start.sh
-│       └── validate.sh
+│   ├── scripts/
+│   │   ├── pull.sh
+│   │   ├── start.sh           also starts pgvector and installs the ingest timer (RAG v1)
+│   │   └── validate.sh
+│   └── systemd/               daily ingest service and timer, installed by start.sh
 ├── docs/
 │   ├── ci-cd-design.md        this document
 │   ├── aws-setup.md           one-time console checklist
 │   ├── ci-cd-v2-design.md     v2 design and test results (added 2026-11-30)
+│   ├── rag-v1-baseline.md     first recall@k numbers (added 2026-12-21)
 │   └── superpowers/
-│       └── plans/
-│           └── 2026-11-30-ci-cd-v2.md    v2 implementation plan
+│       ├── specs/             design documents
+│       └── plans/             implementation plans
 ├── Dockerfile
 ├── .dockerignore
 ├── requirements.txt           runtime dependencies, installed in the image

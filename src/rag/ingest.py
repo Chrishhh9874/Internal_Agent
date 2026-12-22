@@ -10,11 +10,15 @@ from dataclasses import dataclass
 from src.rag.chunker import chunk_text
 from src.rag.embedder import Embedder
 from src.rag.loaders import LoadError, load_text
-from src.rag.manifest import load_manifest, meta_for
+from src.rag.manifest import ManifestError, load_manifest, meta_for
 from src.rag.sources import Source
 from src.rag.store import IndexedDocument, Store
 
 log = logging.getLogger(__name__)
+
+
+class EmptySourceError(RuntimeError):
+    """The source listed no documents, so the run stops before deleting the whole index."""
 
 
 @dataclass
@@ -30,10 +34,22 @@ def sync(source: Source, store: Store, embedder: Embedder) -> SyncReport:
     report = SyncReport()
     manifest = load_manifest(source)
     objects = source.list_objects()
+    if not objects:
+        # Most likely a wrong RAW_DOCS_SOURCE; deleting every document would empty search without a trace.
+        raise EmptySourceError("the source listed no documents; check RAW_DOCS_SOURCE")
     indexed = store.indexed_documents()
 
     for obj in objects:
-        meta = meta_for(obj.key, manifest)
+        try:
+            meta = meta_for(obj.key, manifest)
+        except ManifestError as err:
+            # Record the failure with default metadata, which passes the database CHECK.
+            # Marking it failed also drops its chunks, so a typo never leaves the
+            # document searchable at its old, possibly looser, level.
+            log.warning("skipped %s: bad manifest entry: %s", obj.key, err)
+            store.mark_failed(meta_for(obj.key, {}), obj.etag, f"bad manifest entry: {err}")
+            report.failed += 1
+            continue
         # Skip only if neither the file nor its manifest entry changed: a new
         # sensitivity or group list must reach the document and its chunks.
         if indexed.get(obj.key) == IndexedDocument(obj.etag, meta):

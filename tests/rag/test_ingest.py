@@ -1,6 +1,8 @@
 import json
 
-from src.rag.ingest import SyncReport, sync
+import pytest
+
+from src.rag.ingest import EmptySourceError, SyncReport, sync
 from src.rag.sources import LocalFolderSource
 from tests.rag.fakes import FakeEmbedder, InMemoryStore
 
@@ -93,3 +95,31 @@ def test_a_manifest_only_change_updates_the_document(tmp_path):
     report = sync(source, store, FakeEmbedder())
     assert report == SyncReport(added=0, updated=1, deleted=0, skipped=1, failed=0)
     assert store.indexed_documents()["all/refunds.txt"].meta.sensitivity == "confidential"
+
+
+def test_a_bad_manifest_entry_fails_only_that_document(tmp_path):
+    bad = json.dumps({"all/refunds.txt": {"version_date": "2025/07/01"}}).encode()
+    store = InMemoryStore()
+    report = sync(make_folder(tmp_path, dict(FILES, **{"manifest.json": bad})), store, FakeEmbedder())
+    assert report == SyncReport(added=1, updated=0, deleted=0, skipped=0, failed=1)
+    assert store.docs["all/refunds.txt"]["status"] == "failed"
+    assert "manifest" in store.docs["all/refunds.txt"]["error"]
+
+
+def test_a_bad_sensitivity_takes_the_document_out_of_search(tmp_path):
+    source, store = make_folder(tmp_path, dict(FILES, **{"manifest.json": manifest_with("public")})), InMemoryStore()
+    sync(source, store, FakeEmbedder())
+    (tmp_path / "manifest.json").write_bytes(manifest_with("Confidential"))  # a typo while tightening the level
+    report = sync(source, store, FakeEmbedder())
+    assert report.failed == 1
+    assert "all/refunds.txt" not in store.chunks  # fails closed: not served at the old, looser level
+    assert store.docs["all/refunds.txt"]["meta"].sensitivity == "internal"  # the failed row passes the DB CHECK
+
+
+def test_an_empty_listing_does_not_wipe_the_index(tmp_path):
+    store = InMemoryStore()
+    sync(make_folder(tmp_path / "docs", FILES), store, FakeEmbedder())
+    (tmp_path / "empty").mkdir()  # e.g. a typo in RAW_DOCS_SOURCE
+    with pytest.raises(EmptySourceError):
+        sync(LocalFolderSource(tmp_path / "empty"), store, FakeEmbedder())
+    assert set(store.indexed_documents()) == set(FILES)
