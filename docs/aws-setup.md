@@ -306,7 +306,7 @@ Holds the documents the ingestion job reads; see [the RAG v1 design §8.6](super
 
 - [x] S3 → Create bucket. Region `us-east-2`, name `internal-agent-raw-docs-5341`, **Block all public access** on, other settings default. Done 2026-12-18.
 - [x] Upload from the Mac after `aws login`: `python scripts/fetch_gitlab_pages.py`, then `scripts/upload_dataset.sh internal-agent-raw-docs-5341`. Done 2026-12-18: 52 objects (19 company documents, 32 GitLab handbook pages, `manifest.json` at the root; the performance-indicators page was dropped because its source has no text), prefixes `all/`, `support/`, `engineering/`, `finance/`, `hr/`, `gitlab-handbook/`.
-- [ ] Give the EC2 instance role read access to this bucket only (`s3:ListBucket` on the bucket, `s3:GetObject` on `bucket/*`). Done as part of §12.
+- [x] Give the EC2 instance role read access to this bucket only (`s3:ListBucket` on the bucket, `s3:GetObject` on `bucket/*`). Done 2026-12-22 as part of §12 (inline policy `read-raw-docs`).
 
 ## 12. RAG v1 on the host
 
@@ -321,12 +321,14 @@ What the deploy does by itself (`deploy/scripts/pull.sh`, `start.sh`):
 
 What has to be done by hand, once, **before the first deploy of this version**: steps 1–4. A deploy without `app.env` fails in `start.sh` with a message saying so.
 
+The `ubuntu` login user is not in the `docker` group, so every `docker` command on the host needs `sudo`.
+
 ### 1. Grow the disk to 20 GB
 
 The root volume was 6.6 GB. The app image alone is about 760 MB per version, and the database image about 700 MB.
 
-- [ ] EC2 → the instance → **Storage** tab → the volume ID → Actions → **Modify volume** → Size `20` → Modify. No stop needed. The volume shows `optimizing` for a while; the next step can run right away.
-- [ ] On the host, grow the partition, then the filesystem. Check the names with `lsblk` first: on this instance type the disk is NVMe, `nvme0n1`, and the root partition is usually `nvme0n1p1`. Note the space between the disk and the partition number in `growpart`.
+- [x] EC2 → the instance → **Storage** tab → the volume ID → Actions → **Modify volume** → Size `20` → Modify. No stop needed. The volume shows `optimizing` for a while; the next step can run right away.
+- [x] On the host, grow the partition, then the filesystem. Check the names with `lsblk` first: on this instance type the disk is NVMe, `nvme0n1`, and the root partition is usually `nvme0n1p1`. Note the space between the disk and the partition number in `growpart`.
 
 ```bash
 lsblk
@@ -336,9 +338,11 @@ sudo resize2fs /dev/nvme0n1p1     # for ext4; xfs would be: sudo xfs_growfs /
 df -h /                           # Size about 20G
 ```
 
+Done 2026-12-22: `df -h /` shows 19G.
+
 ### 2. Let the instance role read the raw-documents bucket
 
-- [ ] IAM → Roles → `internal-agent-ec2` → Add permissions → **Create inline policy** → JSON, named `read-raw-docs`:
+- [x] IAM → Roles → `internal-agent-ec2` → Add permissions → **Create inline policy** → JSON, named `read-raw-docs`:
 
 ```json
 {
@@ -354,13 +358,13 @@ df -h /                           # Size about 20G
 
 ### 3. Metadata hop limit 2
 
-- [ ] EC2 → the instance → Actions → Instance settings → **Modify instance metadata options** → Metadata response hop limit `2` → Save.
+- [x] EC2 → the instance → Actions → Instance settings → **Modify instance metadata options** → Metadata response hop limit `2` → Save.
 
 The ingest job runs in a container and gets the role's credentials from the instance metadata service (IMDSv2). Docker's network adds one hop between the container and the host. With a limit of 1, the reply to the token request never reaches the container, and boto3 fails with `Unable to locate credentials`.
 
 ### 4. The env file
 
-- [ ] On the host. The password is random and never printed. Hex avoids characters that would need escaping in the URL.
+- [x] On the host. The password is random and never printed. Hex avoids characters that would need escaping in the URL.
 
 ```bash
 PW=$(openssl rand -hex 24)
@@ -380,27 +384,29 @@ Both containers read this file. The database uses `POSTGRES_PASSWORD` and `POSTG
 
 ### 5. Deploy and check
 
-- [ ] Merge the pull request; the pipeline deploys as usual.
-- [ ] On the host:
+- [x] Merge the pull request; the pipeline deploys as usual.
+- [x] On the host:
 
 ```bash
-docker ps                                        # internal-agent (new SHA) and pgvector
+sudo docker ps                                   # internal-agent (new SHA) and pgvector
 systemctl list-timers internal-agent-ingest.timer
 sudo systemctl start internal-agent-ingest.service     # the first sync; takes about a minute
 journalctl -u internal-agent-ingest -n 20        # "sync done: added=51 ..."
 ```
 
-- [ ] From the Mac: `POST http://<Elastic IP>/api/chat` with `{"message": "Can a customer get a refund on day 45?"}` returns 5 sources.
+- [x] From the Mac: `POST http://<Elastic IP>/api/chat` with `{"message": "Can a customer get a refund on day 45?"}` returns 5 sources.
 
-Until the first sync, chat answers without sources and the app logs an error for each request, because the tables do not exist yet. Only the ingest job creates them.
+Done 2026-12-22: PR 14 deployed in about 50 s; the first sync logged `added=51 updated=0 deleted=0 skipped=0 failed=0` in about 70 s; chat from the Mac returned 5 sources in 0.12 s, with the same distances as on the Mac.
+
+Until the first sync, chat answers without sources after about 2 s and the app logs an error for each request. The app registers the `vector` type on every new database connection, and that fails until the ingest job has created the extension (and the tables), so each request waits out the pool's 2-second timeout. After the first sync the app recovers by itself; no restart is needed.
 
 If the sync fails:
 - `Unable to locate credentials`: the hop limit (step 3).
 - `AccessDenied` on `ListObjectsV2` or `GetObject`: the inline policy (step 2).
-- `could not translate host name "pgvector"`: the database container is not on `internal-agent-net`. Check with `docker network inspect internal-agent-net`.
+- `could not translate host name "pgvector"`: the database container is not on `internal-agent-net`. Check with `sudo docker network inspect internal-agent-net`.
 
 To run the sync by hand at any time: `sudo systemctl start internal-agent-ingest.service`.
 
 ### Teardown
 
-Besides the items in the earlier sections: the `pgvector` container and the `pgdata` volume on the host (`docker rm -f pgvector && docker volume rm pgdata`), the timer (`sudo systemctl disable --now internal-agent-ingest.timer`), and the raw-documents bucket.
+Besides the items in the earlier sections: the `pgvector` container and the `pgdata` volume on the host (`sudo docker rm -f pgvector && sudo docker volume rm pgdata`), the timer and its units (`sudo systemctl disable --now internal-agent-ingest.timer`, then `sudo rm /etc/systemd/system/internal-agent-ingest.{service,timer} && sudo systemctl daemon-reload`), and the raw-documents bucket.
