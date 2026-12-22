@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 
 import src.main
 from src.main import app
+from src.rag.chunker import chunk_text
 from src.rag.store import Hit
 from tests.rag.fakes import FakeEmbedder
 
@@ -93,6 +94,15 @@ def test_snippet_is_truncated_to_200_chars(use_retriever):
 
     assert sources[0]["snippet"] == long_text[:200]
     assert sources[1]["snippet"] == "short"
+
+
+def test_snippet_of_a_later_chunk_skips_the_overlap(use_retriever):
+    chunks = chunk_text(" ".join(f"w{i}" for i in range(400)))  # chunk 1 repeats w250-w299, then adds w300-w399
+    use_retriever(StubRetriever([Hit("Doc", "doc.md", 1, 0.1, chunks[1].content)]))
+
+    snippet = client.post("/api/chat", json={"message": "hello"}).json()["sources"][0]["snippet"]
+
+    assert snippet.startswith("w300 ")
 
 
 def test_chat_rejects_missing_message():

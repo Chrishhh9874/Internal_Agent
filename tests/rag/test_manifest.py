@@ -1,7 +1,9 @@
 import json
 from datetime import date
 
-from src.rag.manifest import DocMeta, load_manifest, meta_for
+import pytest
+
+from src.rag.manifest import DocMeta, ManifestError, load_manifest, meta_for
 from src.rag.sources import LocalFolderSource
 
 MANIFEST = {
@@ -47,3 +49,15 @@ def test_load_manifest_reads_the_root_file(tmp_path):
 
 def test_missing_manifest_gives_empty(tmp_path):
     assert load_manifest(LocalFolderSource(tmp_path)) == {}
+
+
+@pytest.mark.parametrize("entry", [
+    {"sensitivity": "Confidential"},
+    {"sensitivity": "restricted"},
+    {"allowed_groups": "support"},
+    {"allowed_groups": ["support", 7]},
+    {"version_date": "2025/07/01"},
+])
+def test_meta_for_rejects_a_malformed_entry(entry):
+    with pytest.raises(ManifestError):
+        meta_for("support/notes.txt", {"support/notes.txt": entry})
