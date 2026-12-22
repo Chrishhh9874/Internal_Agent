@@ -1,0 +1,174 @@
+{
+  "all/service-terms.pdf": {
+    "title": "Service Terms",
+    "allowed_groups": [
+      "all"
+    ],
+    "sensitivity": "public",
+    "version_date": "2025-07-01",
+    "source_url": null
+  },
+  "all/refund-policy-2025.pdf": {
+    "title": "Refund Policy (effective 2025-07-01)",
+    "allowed_groups": [
+      "all"
+    ],
+    "sensitivity": "internal",
+    "version_date": "2025-07-01",
+    "source_url": null
+  },
+  "all/refund-policy-2024.pdf": {
+    "title": "Refund Policy (effective 2024-01-01)",
+    "allowed_groups": [
+      "all"
+    ],
+    "sensitivity": "internal",
+    "version_date": "2024-01-01",
+    "source_url": null
+  },
+  "all/payment-plans.pdf": {
+    "title": "Payment Plans",
+    "allowed_groups": [
+      "all"
+    ],
+    "sensitivity": "internal",
+    "version_date": "2025-07-01",
+    "source_url": null
+  },
+  "all/pause-and-extension-policy.pdf": {
+    "title": "Pause and Extension Policy",
+    "allowed_groups": [
+      "all"
+    ],
+    "sensitivity": "internal",
+    "version_date": "2025-07-01",
+    "source_url": null
+  },
+  "all/response-time-commitments.pdf": {
+    "title": "Response Time Commitments",
+    "allowed_groups": [
+      "all"
+    ],
+    "sensitivity": "internal",
+    "version_date": "2025-07-01",
+    "source_url": null
+  },
+  "all/customer-faq.md": {
+    "title": "Customer FAQ",
+    "allowed_groups": [
+      "all"
+    ],
+    "sensitivity": "public",
+    "version_date": "2025-09-15",
+    "source_url": null
+  },
+  "all/privacy-and-pii-handling.pdf": {
+    "title": "Privacy and PII Handling Policy",
+    "allowed_groups": [
+      "all"
+    ],
+    "sensitivity": "internal",
+    "version_date": "2025-03-01",
+    "source_url": null
+  },
+  "support/refund-sop-2025.docx": {
+    "title": "Refund Handling Procedure (2025-07-01)",
+    "allowed_groups": [
+      "support"
+    ],
+    "sensitivity": "internal",
+    "version_date": "2025-07-01",
+    "source_url": null
+  },
+  "support/refund-sop-2024.docx": {
+    "title": "Refund Handling Procedure (2024-01-01)",
+    "allowed_groups": [
+      "support"
+    ],
+    "sensitivity": "internal",
+    "version_date": "2024-01-01",
+    "source_url": null
+  },
+  "support/complaint-escalation.docx": {
+    "title": "Complaint Escalation Procedure",
+    "allowed_groups": [
+      "support"
+    ],
+    "sensitivity": "internal",
+    "version_date": "2025-05-01",
+    "source_url": null
+  },
+  "support/reply-templates-and-tone.docx": {
+    "title": "Reply Templates and Tone Guide",
+    "allowed_groups": [
+      "support"
+    ],
+    "sensitivity": "internal",
+    "version_date": "2025-06-01",
+    "source_url": null
+  },
+  "support/new-agent-onboarding.docx": {
+    "title": "New Support Agent Onboarding",
+    "allowed_groups": [
+      "support"
+    ],
+    "sensitivity": "internal",
+    "version_date": "2025-08-01",
+    "source_url": null
+  },
+  "support/case-notes-refund-day45.txt": {
+    "title": "Case notes NB-20431 (refund on day 45)",
+    "allowed_groups": [
+      "support"
+    ],
+    "sensitivity": "confidential",
+    "version_date": null,
+    "source_url": null
+  },
+  "support/case-notes-pause-request.txt": {
+    "title": "Case notes NB-19877 (pause requests)",
+    "allowed_groups": [
+      "support"
+    ],
+    "sensitivity": "confidential",
+    "version_date": null,
+    "source_url": null
+  },
+  "support/case-notes-escalated-complaint.txt": {
+    "title": "Case notes NB-20118 (escalated complaint)",
+    "allowed_groups": [
+      "support"
+    ],
+    "sensitivity": "confidential",
+    "version_date": null,
+    "source_url": null
+  },
+  "engineering/learner-platform-troubleshooting.md": {
+    "title": "Learner Platform Troubleshooting",
+    "allowed_groups": [
+      "engineering",
+      "support"
+    ],
+    "sensitivity": "internal",
+    "version_date": "2025-10-01",
+    "source_url": null
+  },
+  "finance/pricing-and-cost-breakdown.pdf": {
+    "title": "Pricing and Cost Breakdown",
+    "allowed_groups": [
+      "finance"
+    ],
+    "sensitivity": "confidential",
+    "version_date": "2025-07-01",
+    "source_url": null
+  },
+  "hr/employee-handbook.docx": {
+    "title": "Employee Handbook",
+    "allowed_groups": [
+      "hr"
+    ],
+    "sensitivity": "confidential",
+    "version_date": "2025-01-15",
+    "source_url": null
+  }
+}

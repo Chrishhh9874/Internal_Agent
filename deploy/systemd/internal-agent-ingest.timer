@@ -1,0 +1,11 @@
+# Runs internal-agent-ingest.service once a day. Persistent=true catches up on the
+# next boot if the instance was stopped when the run was due.
+[Unit]
+Description=Run the Internal Agent document ingest daily
+
+[Timer]
+OnCalendar=daily
+Persistent=true
+
+[Install]
+WantedBy=timers.target

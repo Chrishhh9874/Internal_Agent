@@ -1,0 +1,19 @@
+# Daily document ingest: sync the raw-documents bucket into pgvector.
+# Installed by deploy/scripts/start.sh; started by internal-agent-ingest.timer.
+# Run it by hand:  sudo systemctl start internal-agent-ingest.service
+# Read the result: journalctl -u internal-agent-ingest -n 20
+[Unit]
+Description=Internal Agent document ingest (S3 to pgvector)
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# IMAGE=<registry>/<repo>:<sha> of the current deploy, so the job runs the same code as the API.
+EnvironmentFile=/opt/internal-agent/deploy/image.env
+# A oneshot start times out after 90 s by default; a full re-index takes longer.
+TimeoutStartSec=30min
+ExecStart=/usr/bin/docker run --rm --name internal-agent-ingest \
+  --network internal-agent-net --env-file /opt/internal-agent/app.env \
+  ${IMAGE} python -m src.rag.ingest
